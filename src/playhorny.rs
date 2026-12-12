@@ -299,6 +299,9 @@ impl PlayHorny {
                 let l = self.logins.get(&name)?.clone();
                 Some(ok(user_info(&name, &l)))
             }
+            // NOTE(fnrir): is captcha_type needed if show is false? I don't know.
+            // NOTE(fnrir): this is CLIENT_ID. consider using constcat
+            ("GET", "/v1/captcha/display/84f38c1514") => Some(ok(json!({"show": false, "captcha_type": "turnstile"}))),
             _ => None,
         }
     }

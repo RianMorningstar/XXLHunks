@@ -3,10 +3,13 @@ The original Host header is kept so the server can tell the hosts apart. Everyth
 Run: env -u SSLKEYLOGFILE mitmdump --listen-host 127.0.0.1 -p 8089 --set ssl_insecure=true -s redirect.py
 Env: WOOFIA_TARGET (default 127.0.0.1:8720)
 """
+
 import os
 
-TARGET_HOST, _, TARGET_PORT = os.environ.get("WOOFIA_TARGET", "127.0.0.1:8720").partition(":")
-TARGET_PORT = int(TARGET_PORT or 8720)
+from mitmproxy.http import HTTPFlow
+
+TARGET_HOST, _, TARGET_PORT_STR = os.environ.get("WOOFIA_TARGET", "127.0.0.1:8720").partition(":")
+TARGET_PORT = int(TARGET_PORT_STR or 8720)
 
 EXACT = {
     "login.playhorny.com",
@@ -18,14 +21,24 @@ EXACT = {
     "recharge.playhorny.com",
 }
 SUFFIXES = (".woofia.playhorny.com", ".tthrsx.com", ".nexgenph.com", ".bookcr.com")
+TRACKERS = {
+    # obvious tracker is obvious
+    "firebaselogging-pa.googleapis.com",
+}
 
 
-def ours(host):
+def ours(host: str):
     return host in EXACT or host.endswith(SUFFIXES)
 
 
-def request(flow):
+def request(flow: HTTPFlow):
+    if not flow.live:
+        return
     host = flow.request.pretty_host
+    if host in TRACKERS:
+        if flow.killable:
+            flow.kill()
+        return
     if not ours(host):
         return
     flow.request.scheme = "http"

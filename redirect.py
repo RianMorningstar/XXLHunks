@@ -28,6 +28,8 @@ def ours(host: str):
 
 
 def request(flow: HTTPFlow):
+    if not flow.live:
+        return
     host = flow.request.pretty_host
     if not ours(host):
         return

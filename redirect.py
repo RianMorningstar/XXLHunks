@@ -21,6 +21,10 @@ EXACT = {
     "recharge.playhorny.com",
 }
 SUFFIXES = (".woofia.playhorny.com", ".tthrsx.com", ".nexgenph.com", ".bookcr.com")
+TRACKERS = {
+    # obvious tracker is obvious
+    "firebaselogging-pa.googleapis.com",
+}
 
 
 def ours(host: str):
@@ -31,6 +35,10 @@ def request(flow: HTTPFlow):
     if not flow.live:
         return
     host = flow.request.pretty_host
+    if host in TRACKERS:
+        if flow.killable:
+            flow.kill()
+        return
     if not ours(host):
         return
     flow.request.scheme = "http"
